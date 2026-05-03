@@ -7,7 +7,7 @@ import {
 } from 'react';
 import {useId} from 'react';
 
-type AsideType = 'search' | 'cart' | 'mobile' | 'closed';
+type AsideType = 'search' | 'mobile' | 'closed';
 type AsideContextValue = {
   type: AsideType;
   open: (mode: AsideType) => void;
@@ -28,14 +28,19 @@ export function Aside({
   children,
   heading,
   type,
+  placement = 'end',
 }: {
   children?: React.ReactNode;
   type: AsideType;
   heading: React.ReactNode;
+  /** `end`: slide in from the right (e.g. mobile menu). `top`: drop down from under the header (search). */
+  placement?: 'end' | 'top';
 }) {
   const {type: activeType, close} = useAside();
   const expanded = type === activeType;
   const id = useId();
+  const isTop = placement === 'top';
+
   useEffect(() => {
     const abortController = new AbortController();
 
@@ -53,10 +58,22 @@ export function Aside({
     return () => abortController.abort();
   }, [close, expanded]);
 
+  useEffect(() => {
+    if (!expanded || !isTop) return;
+    const focusTimer = window.setTimeout(() => {
+      const root = document.querySelector('.overlay.overlay--top.expanded');
+      const input = root?.querySelector<HTMLInputElement>(
+        'input[type="search"], input[name="q"]',
+      );
+      input?.focus();
+    }, 50);
+    return () => window.clearTimeout(focusTimer);
+  }, [expanded, isTop]);
+
   return (
     <div
       aria-modal
-      className={`overlay ${expanded ? 'expanded' : ''}`}
+      className={`overlay ${expanded ? 'expanded' : ''}${isTop ? ' overlay--top' : ''}`}
       role="dialog"
       aria-labelledby={id}
     >

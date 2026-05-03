@@ -1,4 +1,4 @@
-import {Await, useLoaderData, Link} from 'react-router';
+import {Await, Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/_index';
 import {Suspense} from 'react';
 import {Image} from '@shopify/hydrogen';
@@ -8,6 +8,7 @@ import type {
 } from 'storefrontapi.generated';
 import {ProductItem} from '~/components/ProductItem';
 import {MockShopNotice} from '~/components/MockShopNotice';
+import {HeroPromotionCarousel} from '~/components/HeroPromotionCarousel';
 
 export const meta: Route.MetaFunction = () => {
   return [{title: 'Hydrogen | Home'}];
@@ -63,8 +64,11 @@ export default function Homepage() {
   return (
     <div className="home">
       {data.isShopLinked ? null : <MockShopNotice />}
-      <FeaturedCollection collection={data.featuredCollection} />
-      <RecommendedProducts products={data.recommendedProducts} />
+      <HeroPromotionCarousel />
+      <RecommendedProducts
+        products={data.recommendedProducts}
+        shopCollectionHref={`/collections/${data.featuredCollection?.handle ?? 'all'}`}
+      />
     </div>
   );
 }
@@ -97,29 +101,61 @@ function FeaturedCollection({
 
 function RecommendedProducts({
   products,
+  shopCollectionHref,
 }: {
   products: Promise<RecommendedProductsQuery | null>;
+  shopCollectionHref: string;
 }) {
   return (
     <section
-      className="recommended-products"
-      aria-labelledby="recommended-products"
+      className="bg-white text-left"
+      aria-labelledby="recommended-products-heading"
     >
-      <h2 id="recommended-products">Recommended Products</h2>
-      <Suspense fallback={<div>Loading...</div>}>
-        <Await resolve={products}>
-          {(response) => (
-            <div className="recommended-products-grid">
-              {response
-                ? response.products.nodes.map((product) => (
-                    <ProductItem key={product.id} product={product} />
-                  ))
-                : null}
-            </div>
-          )}
-        </Await>
-      </Suspense>
-      <br />
+      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 lg:max-w-7xl lg:px-8">
+        <div className="md:flex md:items-center md:justify-between">
+          <h2
+            id="recommended-products-heading"
+            className="text-2xl font-bold tracking-tight text-gray-900"
+          >
+            Recommended Products
+          </h2>
+          <Link
+            prefetch="intent"
+            to={shopCollectionHref}
+            className="hidden text-sm font-medium text-indigo-600 hover:text-indigo-500 md:block"
+          >
+            Shop the collection
+            <span aria-hidden> &rarr;</span>
+          </Link>
+        </div>
+
+        <Suspense
+          fallback={<div className="mt-6 text-sm text-gray-900">Loading…</div>}
+        >
+          <Await resolve={products}>
+            {(response) => (
+              <div className="product-grid-responsive mt-6">
+                {response
+                  ? response.products.nodes.map((product) => (
+                      <ProductItem key={product.id} product={product} />
+                    ))
+                  : null}
+              </div>
+            )}
+          </Await>
+        </Suspense>
+
+        <div className="mt-8 text-sm md:hidden">
+          <Link
+            prefetch="intent"
+            to={shopCollectionHref}
+            className="font-medium text-indigo-600 hover:text-indigo-500"
+          >
+            Shop the collection
+            <span aria-hidden> &rarr;</span>
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }
@@ -152,8 +188,16 @@ const RECOMMENDED_PRODUCTS_QUERY = `#graphql
     id
     title
     handle
+    options(first: 3) {
+      name
+      values
+    }
     priceRange {
       minVariantPrice {
+        amount
+        currencyCode
+      }
+      maxVariantPrice {
         amount
         currencyCode
       }

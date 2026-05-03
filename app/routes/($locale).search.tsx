@@ -40,38 +40,69 @@ export default function SearchPage() {
   const {type, term, result, error} = useLoaderData<typeof loader>();
   if (type === 'predictive') return null;
 
+  const hasQuery = Boolean(term?.trim());
+  const hasHits = Boolean(result?.total);
+
   return (
-    <div className="search">
-      <h1>Search</h1>
-      <SearchForm>
-        {({inputRef}) => (
-          <>
-            <input
-              defaultValue={term}
-              name="q"
-              placeholder="Search…"
-              ref={inputRef}
-              type="search"
-            />
-            &nbsp;
-            <button type="submit">Search</button>
-          </>
-        )}
-      </SearchForm>
-      {error && <p style={{color: 'red'}}>{error}</p>}
-      {!term || !result?.total ? (
-        <SearchResults.Empty />
-      ) : (
-        <SearchResults result={result} term={term}>
-          {({articles, pages, products, term}) => (
-            <div>
-              <SearchResults.Products products={products} term={term} />
-              <SearchResults.Pages pages={pages} term={term} />
-              <SearchResults.Articles articles={articles} term={term} />
-            </div>
+    <div className="bg-gray-50 pb-16 pt-3 sm:pb-24 sm:pt-4">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:max-w-4xl lg:px-8">
+        <h1 className="sr-only">Search</h1>
+        <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+          <SearchForm className="block">
+            {({inputRef}) => (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                <input
+                  defaultValue={term}
+                  name="q"
+                  placeholder="Type a keyword…"
+                  ref={inputRef}
+                  type="search"
+                  className="min-h-11 w-full flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-base text-gray-900 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:min-w-[7rem]"
+                >
+                  Search
+                </button>
+              </div>
+            )}
+          </SearchForm>
+        </div>
+
+        {error ? (
+          <div
+            className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            role="alert"
+          >
+            {error}
+          </div>
+        ) : null}
+
+        {hasQuery && hasHits ? (
+          <p className="mt-6 text-sm text-gray-600">
+            <span className="font-medium text-gray-900">{result.total}</span>{' '}
+            {result.total === 1 ? 'result' : 'results'} for{' '}
+            <q className="font-semibold text-gray-900">{term}</q>
+          </p>
+        ) : null}
+
+        <div className="mt-6 space-y-10">
+          {!term || !result?.total ? (
+            <SearchResults.Empty term={term} />
+          ) : (
+            <SearchResults result={result} term={term}>
+              {({articles, pages, products, term: t}) => (
+                <div className="space-y-10">
+                  <SearchResults.Products products={products} term={t} />
+                  <SearchResults.Pages pages={pages} term={t} />
+                  <SearchResults.Articles articles={articles} term={t} />
+                </div>
+              )}
+            </SearchResults>
           )}
-        </SearchResults>
-      )}
+        </div>
+      </div>
       <Analytics.SearchView data={{searchTerm: term, searchResults: result}} />
     </div>
   );

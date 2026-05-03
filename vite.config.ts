@@ -15,6 +15,12 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   ssr: {
+    /**
+     * @headlessui/react imports `use-sync-external-store/with-selector`, whose
+     * package entry is CJS (`module.exports`). Without this, MiniOxygen SSR
+     * throws: ReferenceError: module is not defined
+     */
+    noExternal: ['@headlessui/react', 'use-sync-external-store'],
     optimizeDeps: {
       /**
        * Include dependencies here if they throw CJS<>ESM errors.
@@ -30,6 +36,8 @@ export default defineConfig({
         'react-router > set-cookie-parser',
         'react-router > cookie',
         'react-router',
+        '@headlessui/react',
+        'use-sync-external-store',
       ],
     },
   },

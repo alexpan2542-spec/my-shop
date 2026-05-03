@@ -23,8 +23,8 @@ function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
       children[parentId].push(line);
     }
     if ('lineComponents' in line) {
-      const children = getLineItemChildrenMap(line.lineComponents);
-      for (const [parentId, childIds] of Object.entries(children)) {
+      const nested = getLineItemChildrenMap(line.lineComponents);
+      for (const [parentId, childIds] of Object.entries(nested)) {
         if (!children[parentId]) children[parentId] = [];
         children[parentId].push(...childIds);
       }
@@ -34,7 +34,7 @@ function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
 }
 /**
  * The main cart component that displays the cart items and summary.
- * It is used by both the /cart route and the cart aside dialog.
+ * It is used by the /cart route (full page layout).
  */
 export function CartMain({layout, cart: originalCart}: CartMainProps) {
   // The useOptimisticCart hook applies pending actions to the cart
@@ -45,9 +45,41 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
   const withDiscount =
     cart &&
     Boolean(cart?.discountCodes?.filter((code) => code.applicable)?.length);
-  const className = `cart-main ${withDiscount ? 'with-discount' : ''}`;
+  const className =
+    layout === 'page'
+      ? `cart-main cart-main--page ${withDiscount ? 'with-discount' : ''}`
+      : `cart-main ${withDiscount ? 'with-discount' : ''}`;
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
   const childrenMap = getLineItemChildrenMap(cart?.lines?.nodes ?? []);
+
+  const lineList = (
+    <ul
+      role={layout === 'page' ? 'list' : undefined}
+      className={
+        layout === 'page'
+          ? 'divide-y divide-gray-200 border-t border-b border-gray-200'
+          : ''
+      }
+    >
+      {(cart?.lines?.nodes ?? []).map((line) => {
+        // we do not render non-parent lines at the root of the cart
+        if (
+          'parentRelationship' in line &&
+          line.parentRelationship?.parent
+        ) {
+          return null;
+        }
+        return (
+          <CartLineItem
+            key={line.id}
+            line={line}
+            layout={layout}
+            childrenMap={childrenMap}
+          />
+        );
+      })}
+    </ul>
+  );
 
   return (
     <section
@@ -55,33 +87,31 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
       aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}
     >
       <CartEmpty hidden={linesCount} layout={layout} />
-      <div className="cart-details">
-        <p id="cart-lines" className="sr-only">
-          Line items
-        </p>
-        <div>
-          <ul aria-labelledby="cart-lines">
-            {(cart?.lines?.nodes ?? []).map((line) => {
-              // we do not render non-parent lines at the root of the cart
-              if (
-                'parentRelationship' in line &&
-                line.parentRelationship?.parent
-              ) {
-                return null;
-              }
-              return (
-                <CartLineItem
-                  key={line.id}
-                  line={line}
-                  layout={layout}
-                  childrenMap={childrenMap}
-                />
-              );
-            })}
-          </ul>
+      {layout === 'page' && cartHasItems ? (
+        <div className="mt-12 grid min-h-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-x-12 lg:gap-y-0 xl:gap-x-16">
+          <section
+            aria-labelledby="cart-heading"
+            className="min-h-0 min-w-0"
+          >
+            <h2 id="cart-heading" className="sr-only">
+              Items in your shopping cart
+            </h2>
+            <p id="cart-lines" className="sr-only">
+              Line items
+            </p>
+            {lineList}
+          </section>
+          {cart ? <CartSummary cart={cart} layout={layout} /> : null}
         </div>
-        {cartHasItems && <CartSummary cart={cart} layout={layout} />}
-      </div>
+      ) : (
+        <div className="cart-details">
+          <p id="cart-lines" className="sr-only">
+            Line items
+          </p>
+          <div>{lineList}</div>
+          {cartHasItems && cart ? <CartSummary cart={cart} layout={layout} /> : null}
+        </div>
+      )}
     </section>
   );
 }
@@ -94,15 +124,18 @@ function CartEmpty({
 }) {
   const {close} = useAside();
   return (
-    <div hidden={hidden}>
-      <br />
-      <p>
+    <div hidden={hidden} className="py-10 text-center sm:py-14">
+      <p className="text-base text-gray-600">
         Looks like you haven&rsquo;t added anything yet, let&rsquo;s get you
         started!
       </p>
-      <br />
-      <Link to="/collections" onClick={close} prefetch="viewport">
-        Continue shopping →
+      <Link
+        to="/collections"
+        onClick={close}
+        prefetch="viewport"
+        className="mt-4 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-500"
+      >
+        Continue shopping &rarr;
       </Link>
     </div>
   );

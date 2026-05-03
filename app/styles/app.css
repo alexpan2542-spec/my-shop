@@ -195,9 +195,69 @@ aside li {
   pointer-events: auto;
   visibility: visible;
 }
-/* reveal aside */
-.overlay.expanded aside {
+/* reveal side aside (cart / mobile) */
+.overlay.expanded:not(.overlay--top) aside {
   transform: translateX(calc(var(--aside-width) * -1));
+}
+
+/* Search panel: full-width strip under header, slides down from top */
+.overlay.overlay--top {
+  z-index: 50;
+}
+
+.overlay.overlay--top .close-outside {
+  width: 100%;
+  height: 100%;
+}
+
+.overlay.overlay--top aside {
+  right: auto;
+  left: 0;
+  top: var(--header-height);
+  bottom: auto;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: calc(100dvh - var(--header-height) - 1rem);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+  transform: translateY(-102%);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 0 0 1rem 1rem;
+  border: 1px solid rgb(229 231 235);
+  border-top: none;
+}
+
+.overlay.overlay--top aside header {
+  height: auto;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  border-bottom-color: rgb(229 231 235);
+  background: rgb(249 250 251);
+}
+
+.overlay.overlay--top aside header h3 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: rgb(107 114 128);
+  text-transform: uppercase;
+}
+
+.overlay.overlay--top aside main {
+  margin: 0;
+  padding: 1rem 1rem 1.25rem;
+  max-height: calc(100dvh - var(--header-height) - 5rem);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.overlay.overlay--top.expanded aside {
+  transform: translateY(0);
+}
+
+.overlay.overlay--top .predictive-search {
+  height: auto;
+  overflow: visible;
 }
 
 button.reset {
@@ -275,29 +335,6 @@ button.reset:hover:not(:has(> *)) {
 
 /*
 * --------------------------------------------------
-* components/Footer
-* --------------------------------------------------
-*/
-.footer {
-  background: var(--color-dark);
-  margin-top: auto;
-}
-
-.footer-menu {
-  justify-content: center;
-  display: flex;
-  flex-wrap: wrap;
-  grid-gap: 1rem;
-  padding: 1rem;
-}
-
-.footer-menu a {
-  color: var(--color-light);
-  min-width: fit-content;
-}
-
-/*
-* --------------------------------------------------
 * components/Cart
 * --------------------------------------------------
 */
@@ -310,6 +347,22 @@ button.reset:hover:not(:has(> *)) {
 
 .cart-main.with-discount {
   max-height: calc(100vh - var(--cart-aside-summary-height-with-discount));
+}
+
+/* Full cart page: no drawer height clamp */
+.cart-main.cart-main--page {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/*
+ * reset.css sets `form { max-width: 400px }` from md up — CartForm then fills the
+ * cart line column and the remove control looks left-aligned. Scope override here.
+ */
+.cart-line-actions form {
+  max-width: none !important;
+  width: auto !important;
 }
 
 .cart-line {
@@ -435,17 +488,32 @@ button.reset:hover:not(:has(> *)) {
   object-fit: cover;
 }
 
-.recommended-products-grid {
+/* grid-cols-2 … md:grid-cols-4; row-gap bumped for clearer separation between rows */
+.product-grid-responsive {
   display: grid;
-  grid-gap: 1.5rem;
-  grid-template-columns: repeat(2, 1fr);
-  @media (min-width: 45em) {
-    grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1rem;
+  row-gap: 3.5rem;
+}
+
+@media (min-width: 40em) {
+  .product-grid-responsive {
+    column-gap: 1.5rem;
   }
 }
 
-.recommended-product img {
-  height: auto;
+@media (min-width: 48em) {
+  .product-grid-responsive {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 3rem;
+  }
+}
+
+@media (min-width: 64em) {
+  .product-grid-responsive {
+    column-gap: 2rem;
+    row-gap: 3.5rem;
+  }
 }
 
 /*
@@ -478,15 +546,7 @@ button.reset:hover:not(:has(> *)) {
 }
 
 .products-grid {
-  display: grid;
-  grid-gap: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(var(--grid-item-width), 1fr));
   margin-bottom: 2rem;
-}
-
-.product-item img {
-  height: auto;
-  width: 100%;
 }
 
 /*

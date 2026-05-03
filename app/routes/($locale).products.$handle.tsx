@@ -1,4 +1,4 @@
-import {redirect, useLoaderData} from 'react-router';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/products.$handle';
 import {
   getSelectedProductOptions,
@@ -8,10 +8,32 @@ import {
   getAdjacentAndFirstAvailableVariants,
   useSelectedOptionInUrlParam,
 } from '@shopify/hydrogen';
+import {CurrencyDollarIcon, GlobeAmericasIcon} from '@heroicons/react/24/outline';
 import {ProductPrice} from '~/components/ProductPrice';
-import {ProductImage} from '~/components/ProductImage';
+import {ProductGallery} from '~/components/ProductGallery';
 import {ProductForm} from '~/components/ProductForm';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import type {ProductFragment} from 'storefrontapi.generated';
+
+const PRODUCT_POLICIES = [
+  {
+    name: 'International delivery',
+    icon: GlobeAmericasIcon,
+    description: 'Track your order from checkout to delivery.',
+  },
+  {
+    name: 'Loyalty rewards',
+    icon: CurrencyDollarIcon,
+    description: 'Earn points on every purchase.',
+  },
+] as const;
+
+const PRODUCT_CARE_DETAILS = [
+  'Only the best materials',
+  'Ethically and locally made',
+  'Pre-washed and pre-shrunk',
+  'Machine wash cold with similar colors',
+] as const;
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [
@@ -96,29 +118,151 @@ export default function Product() {
   });
 
   const {title, descriptionHtml} = product;
+  const collectionCrumbs: ProductFragment['collections']['nodes'] =
+    product.collections.nodes;
+  const galleryImages = product.images.nodes;
 
   return (
-    <div className="product">
-      <ProductImage image={selectedVariant?.image} />
-      <div className="product-main">
-        <h1>{title}</h1>
-        <ProductPrice
-          price={selectedVariant?.price}
-          compareAtPrice={selectedVariant?.compareAtPrice}
-        />
-        <br />
-        <ProductForm
-          productOptions={productOptions}
-          selectedVariant={selectedVariant}
-        />
-        <br />
-        <br />
-        <p>
-          <strong>Description</strong>
-        </p>
-        <br />
-        <div dangerouslySetInnerHTML={{__html: descriptionHtml}} />
-        <br />
+    <div className="bg-white">
+      <div className="pb-16 pt-6 sm:pb-24">
+        <nav
+          aria-label="Breadcrumb"
+          className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+        >
+          <ol className="flex flex-wrap items-center gap-x-1">
+            <li>
+              <div className="flex items-center">
+                <Link
+                  to="/"
+                  className="mr-4 text-sm font-medium text-gray-900 hover:text-gray-700"
+                >
+                  Home
+                </Link>
+                <svg
+                  viewBox="0 0 6 20"
+                  aria-hidden
+                  className="h-5 w-auto text-gray-300"
+                >
+                  <path
+                    d="M4.878 4.34H3.551L.27 16.532h1.327l3.281-12.19z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+            </li>
+            {collectionCrumbs.map((c) => (
+              <li key={c.handle}>
+                <div className="flex items-center">
+                  <Link
+                    prefetch="intent"
+                    to={`/collections/${c.handle}`}
+                    className="mr-4 text-sm font-medium text-gray-900 hover:text-gray-700"
+                  >
+                    {c.title}
+                  </Link>
+                  <svg
+                    viewBox="0 0 6 20"
+                    aria-hidden
+                    className="h-5 w-auto text-gray-300"
+                  >
+                    <path
+                      d="M4.878 4.34H3.551L.27 16.532h1.327l3.281-12.19z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </div>
+              </li>
+            ))}
+            <li className="text-sm">
+              <span aria-current="page" className="font-medium text-gray-500">
+                {title}
+              </span>
+            </li>
+          </ol>
+        </nav>
+
+        <div className="mx-auto mt-8 max-w-2xl px-4 sm:px-6 lg:max-w-7xl lg:px-8">
+          <div className="lg:grid lg:auto-rows-min lg:grid-cols-12 lg:gap-x-8">
+            <div className="lg:col-span-5 lg:col-start-8">
+              <div>
+                <h1 className="text-xl font-medium text-gray-900">{title}</h1>
+                <div className="mt-2">
+                  <ProductPrice
+                    price={selectedVariant?.price}
+                    compareAtPrice={selectedVariant?.compareAtPrice}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 lg:col-span-7 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:mt-0">
+              <h2 className="sr-only">Images</h2>
+              <ProductGallery
+                images={galleryImages}
+                variantImage={selectedVariant?.image}
+              />
+            </div>
+
+            <div className="mt-8 lg:col-span-5">
+              <ProductForm
+                productOptions={productOptions}
+                selectedVariant={selectedVariant}
+              />
+
+              <div className="mt-10">
+                <h2 className="text-sm font-medium text-gray-900">Description</h2>
+                {descriptionHtml ? (
+                  <div
+                    className="product-description-html mt-4 space-y-4 text-sm leading-6 text-gray-500 [&_a]:font-medium [&_a]:text-indigo-600 [&_a]:hover:text-indigo-500 [&_p]:mt-0"
+                    dangerouslySetInnerHTML={{__html: descriptionHtml}}
+                  />
+                ) : (
+                  <p className="mt-4 text-sm text-gray-500">No description.</p>
+                )}
+              </div>
+
+              <div className="mt-8 border-t border-gray-200 pt-8">
+                <h2 className="text-sm font-medium text-gray-900">
+                  Fabric &amp; Care
+                </h2>
+                <ul className="mt-4 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-500 marker:text-gray-300">
+                  {PRODUCT_CARE_DETAILS.map((item) => (
+                    <li key={item} className="pl-1">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <section aria-labelledby="policies-heading" className="mt-10">
+                <h2 id="policies-heading" className="sr-only">
+                  Our policies
+                </h2>
+                <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  {PRODUCT_POLICIES.map((policy) => (
+                    <div
+                      key={policy.name}
+                      className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center"
+                    >
+                      <dt>
+                        <policy.icon
+                          aria-hidden
+                          className="mx-auto size-6 shrink-0 text-gray-400"
+                        />
+                        <span className="mt-4 block text-sm font-medium text-gray-900">
+                          {policy.name}
+                        </span>
+                      </dt>
+                      <dd className="mt-1 text-sm text-gray-500">
+                        {policy.description}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
+          </div>
+        </div>
       </div>
       <Analytics.ProductView
         data={{
@@ -186,6 +330,21 @@ const PRODUCT_FRAGMENT = `#graphql
     description
     encodedVariantExistence
     encodedVariantAvailability
+    collections(first: 3) {
+      nodes {
+        handle
+        title
+      }
+    }
+    images(first: 10) {
+      nodes {
+        id
+        url
+        altText
+        width
+        height
+      }
+    }
     options {
       name
       optionValues {

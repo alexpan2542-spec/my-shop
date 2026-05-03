@@ -1,5 +1,5 @@
-import {Fragment, Suspense, useId} from 'react';
-import {Await, NavLink, useAsyncValue} from 'react-router';
+import {Fragment, useId} from 'react';
+import {NavLink} from 'react-router';
 import {
   Disclosure,
   DisclosureButton,
@@ -24,8 +24,8 @@ import {useAside} from '~/components/Aside';
 
 interface HeaderProps {
   header: HeaderQuery;
-  cart: Promise<CartApiQueryFragment | null>;
-  isLoggedIn: Promise<boolean>;
+  cart: CartApiQueryFragment | null;
+  isLoggedIn: boolean;
   publicStoreDomain: string;
 }
 
@@ -55,17 +55,15 @@ const megaNavigation = [
             name: 'E-Bike & Electric Scooters',
             href: 'collections/ebike-and-scooter',
           },
-          {name: 'E Bike Accessories', href: 'collections/e-bike-accessories'},
           {
-            name: 'E-BIKES AND SCOOTERS Accessories',
-            href: 'collections/frontpage',
+            name: 'E-Bike & Electric Scooters Accessories',
+            href: 'collections/e-bike-accessories',
           },
         ],
       },
     ],
   } as const,
   {type: 'link', name: 'Services', href: '/collections/laptops'} as const,
-  {type: 'link', name: 'Others', href: '/collections/laptops'} as const,
 ] as const;
 
 type MegaNavEntry = (typeof megaNavigation)[number];
@@ -601,31 +599,20 @@ function AccountToggle({isLoggedIn}: Pick<HeaderProps, 'isLoggedIn'>) {
       className={HEADER_ICON_BTN}
     >
       <UserIcon aria-hidden className="size-6" />
-      <Suspense fallback={<span className="sr-only">Account</span>}>
-        <Await
-          resolve={isLoggedIn}
-          errorElement={<span className="sr-only">Account</span>}
-        >
-          {(loggedIn) => (
-            <span className="sr-only">{loggedIn ? 'Account' : 'Sign in'}</span>
-          )}
-        </Await>
-      </Suspense>
+      <span className="sr-only">{isLoggedIn ? 'Account' : 'Sign in'}</span>
     </NavLink>
   );
 }
 
 function CartBadge({count}: {count: number}) {
-  const {open} = useAside();
   const {publish, shop, cart, prevCart} = useAnalytics();
 
   return (
-    <a
-      href="/cart"
+    <NavLink
+      prefetch="intent"
+      to="/cart"
       className="group inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-md px-2.5 text-gray-500 no-underline hover:bg-gray-50 hover:text-gray-700 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900/20"
-      onClick={(e) => {
-        e.preventDefault();
-        open('cart');
+      onClick={() => {
         publish('cart_viewed', {
           cart,
           prevCart,
@@ -639,24 +626,13 @@ function CartBadge({count}: {count: number}) {
         {count}
       </span>
       <span className="sr-only">{`Items in cart: ${count}, view bag`}</span>
-    </a>
+    </NavLink>
   );
 }
 
 function CartToggle({cart}: Pick<HeaderProps, 'cart'>) {
-  return (
-    <Suspense fallback={<CartBadge count={0} />}>
-      <Await resolve={cart}>
-        <CartBanner />
-      </Await>
-    </Suspense>
-  );
-}
-
-function CartBanner() {
-  const originalCart = useAsyncValue() as CartApiQueryFragment | null;
-  const cart = useOptimisticCart(originalCart);
-  return <CartBadge count={cart?.totalQuantity ?? 0} />;
+  const optimisticCart = useOptimisticCart(cart);
+  return <CartBadge count={optimisticCart?.totalQuantity ?? 0} />;
 }
 
 const FALLBACK_HEADER_MENU = {

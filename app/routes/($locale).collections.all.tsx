@@ -55,7 +55,7 @@ export default function Collection() {
       <h1>Products</h1>
       <PaginatedResourceSection<CollectionItemFragment>
         connection={products}
-        resourcesClassName="products-grid"
+        resourcesClassName="products-grid product-grid-responsive"
       >
         {({node: product, index}) => (
           <ProductItem
@@ -78,6 +78,10 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
     id
     handle
     title
+    options(first: 3) {
+      name
+      values
+    }
     featuredImage {
       id
       altText
